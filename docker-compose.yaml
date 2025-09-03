@@ -1,0 +1,79 @@
+services:
+
+  wordpress:
+    image: wordpress:6.8.2
+    hostname: "${APP_NAME}-wp"
+    container_name: "${APP_NAME}-wp"
+    restart: always
+    ports:
+      - "${HTTP_PORT}:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: ${DB_USER}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+      WORDPRESS_DB_NAME: ${DB_NAME}
+    volumes:
+      - wordpress:/var/www/html
+    user: "33:33"
+
+  db:
+    image: mariadb:10.6.23
+    hostname: "${APP_NAME}-db"
+    container_name: "${APP_NAME}-db"
+    restart: always
+    ports:
+      - "${DB_PORT}:3306"
+    environment:
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db:/var/lib/mysql
+
+volumes:
+  wordpress:
+  db:
+
+x-mutagen:
+  sync:
+    defaults:
+      mode: two-way-resolved
+      ignore:
+        vcs: true
+    wordpress:
+      alpha: "./wordpress/"
+      beta: "volume://wordpress"
+      ignore:
+        paths:
+          # Known IDEs
+          - ".idea"
+          - ".vscode"
+
+          # Large/cache directories
+          - "wp-content/uploads"
+          - "wp-content/cache"
+          - "wp-content/backup*"
+          - "wp-content/*/cache"
+
+          # Build artifacts
+          - "node_modules"
+          - "vendor"
+          - "dist"
+          - "build"
+
+          # Temporary files
+          - "*.log"
+          - "*.tmp"
+          - ".DS_Store"
+          - "Thumbs.db"
+      configurationAlpha:
+        permissions:
+          defaultFileMode: 0644
+          defaultDirectoryMode: 0755
+      configurationBeta:
+        permissions:
+          defaultFileMode: 0644
+          defaultDirectoryMode: 0755
+          defaultOwner: "id:33"
+          defaultGroup: "id:33"
